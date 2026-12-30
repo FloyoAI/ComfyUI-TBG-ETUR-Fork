@@ -35,6 +35,10 @@ STUBS = {
     "comfy_api/__init__.py": "",
     "comfy_api/v0_0_2.py": "ComfyExtension = io = ui = None",
     "cloudpickle.py": "from pickle import dumps, loads",
+    "torch.py": """
+        from types import SimpleNamespace
+        cuda = SimpleNamespace(is_available=lambda: False)
+    """,
     # Parts of the pack that need torch or the compiled app
     "custom_nodes/tbg_pack/py/__init__.py": "",
     "custom_nodes/tbg_pack/py/api/__init__.py": "",
@@ -58,7 +62,10 @@ STUBS = {
                     continue  # readiness check
                 size, data = struct.unpack("!Q", head)[0], b""
                 while len(data) < size:
-                    data += conn.recv(size - len(data))
+                    chunk = conn.recv(size - len(data))
+                    if not chunk:
+                        sys.exit("client closed the connection early")
+                    data += chunk
                 reply = pickle.dumps("pong:" + pickle.loads(data)["method_name"])
                 conn.sendall(struct.pack("!Q", len(reply)) + reply)
     """,
