@@ -24,6 +24,7 @@ if node_root not in sys.path:
     sys.path.insert(0, node_root)
 
 import folder_paths
+from comfy.cli_args import args as comfy_args
 
 from .py.api import tbg_gguf_install_routes  # noqa: F401
 from .py.utils.version import VERSION
@@ -87,8 +88,13 @@ MANIFEST = {
 from .TBG.SERVERS.WORKER_server import TBG_Controller
 
 try:
-    TBG_Controller.start_worker_on_init()
-    print("TBG Worker started during initialization", file=sys.stderr)
+    if comfy_args.cpu:
+        # Nodes rarely run in CPU mode. Skip the wait at load; the first
+        # worker call starts it (TBG_Controller.ensure_worker).
+        print("TBG Worker will start on first use (CPU mode)", file=sys.stderr)
+    else:
+        TBG_Controller.start_worker_on_init()
+        print("TBG Worker started during initialization", file=sys.stderr)
 except Exception as e:
     print(f"Failed to start TBG worker: {e}", file=sys.stderr)
     import traceback
